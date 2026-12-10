@@ -1,0 +1,202 @@
+{
+  "name": "LendLoop — daily overdue reminders",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "1a3c7e41-2e8a-4a2e-9b13-5e5f8a222001",
+      "name": "Daily 09:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.NEXT_PUBLIC_CONVEX_URL }}/api/n8n/overdue",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.N8N_CONVEX_API_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "1a3c7e41-2e8a-4a2e-9b13-5e5f8a222002",
+      "name": "Fetch overdue requests",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const items = $input.all();\nconst overdue = items.flatMap((item) => item.json.overdue || []);\nconst date = new Date().toISOString().slice(0, 10);\nreturn overdue.map((entry) => ({\n  json: {\n    requestId: entry.requestId,\n    reminderKey: `overdue:${entry.requestId}:${date}`,\n    toolName: entry.toolName,\n    endDate: entry.endDate,\n    borrowerClerkId: entry.borrowerClerkId,\n  },\n}));"
+      },
+      "id": "1a3c7e41-2e8a-4a2e-9b13-5e5f8a222003",
+      "name": "Build reminders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "1a3c7e41-2e8a-4a2e-9b13-5e5f8a222004",
+      "name": "One request at a time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [660, 0]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return [{ json: { requestId: $json.requestId, reminderKey: $json.reminderKey } }];"
+      },
+      "id": "1a3c7e41-2e8a-4a2e-9b13-5e5f8a222005",
+      "name": "Build write-back",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, -80]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NEXT_PUBLIC_CONVEX_URL }}/api/n8n/overdue-writeback",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.N8N_CONVEX_API_KEY }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1a3c7e41-2e8a-4a2e-9b13-5e5f8a222006",
+      "name": "Record reminder idempotently",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, -80],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {},
+      "id": "1a3c7e41-2e8a-4a2e-9b13-5e5f8a222007",
+      "name": "Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [880, 160]
+    }
+  ],
+  "connections": {
+    "Daily 09:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Fetch overdue requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch overdue requests": {
+      "main": [
+        [
+          {
+            "node": "Build reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build reminders": {
+      "main": [
+        [
+          {
+            "node": "One request at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One request at a time": {
+      "main": [
+        [
+          {
+            "node": "Build write-back",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build write-back": {
+      "main": [
+        [
+          {
+            "node": "Record reminder idempotently",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record reminder idempotently": {
+      "main": [
+        [
+          {
+            "node": "One request at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "lendloop-error-handler"
+  },
+  "pinData": {},
+  "active": false
+}

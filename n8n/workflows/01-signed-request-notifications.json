@@ -1,0 +1,133 @@
+{
+  "name": "LendLoop — signed request notifications",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop-events",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "0d2b5c31-2e8a-4a2e-9b13-5e5f8a111001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 0],
+      "webhookId": "lendloop-events-notify"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const crypto = require('crypto');\n\nconst item = $input.first().json;\nconst headers = item.headers || {};\nconst body = item.body || {};\n\nconst provided = headers['x-lendloop-signature'] || '';\nconst secret = $env.LENDLOOP_WEBHOOK_SIGNING_SECRET;\n\nlet valid = false;\nif (secret && provided.startsWith('sha256=')) {\n  const canonical = `${body.eventType}.${body.requestId}.${body.status}.${body.occurredAt}`;\n  const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(canonical).digest('hex');\n  const providedBytes = Buffer.from(provided);\n  const expectedBytes = Buffer.from(expected);\n  valid = providedBytes.length === expectedBytes.length && crypto.timingSafeEqual(providedBytes, expectedBytes);\n}\n\nreturn [{ json: { valid, body } }];"
+      },
+      "id": "0d2b5c31-2e8a-4a2e-9b13-5e5f8a111002",
+      "name": "Verify signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "valid-signature",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0d2b5c31-2e8a-4a2e-9b13-5e5f8a111003",
+      "name": "Signature valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "OK",
+        "options": {}
+      },
+      "id": "0d2b5c31-2e8a-4a2e-9b13-5e5f8a111004",
+      "name": "Accept event",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [660, -100]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Invalid signature",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "0d2b5c31-2e8a-4a2e-9b13-5e5f8a111005",
+      "name": "Reject event",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [660, 120]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify signature": {
+      "main": [
+        [
+          {
+            "node": "Signature valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature valid?": {
+      "main": [
+        [
+          {
+            "node": "Accept event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

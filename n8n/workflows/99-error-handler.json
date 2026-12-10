@@ -1,0 +1,62 @@
+{
+  "id": "lendloop-error-handler",
+  "name": "LendLoop — error handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "2b4d8f52-2e8a-4a2e-9b13-5e5f8a333001",
+      "name": "Workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const execution = $input.first().json;\nconst error = execution.error || {};\nreturn [{\n  json: {\n    workflow: execution.workflow?.name || 'unknown',\n    message: error.message || 'unknown error',\n    timestamp: error.timestamp || new Date().toISOString(),\n    recordedAt: new Date().toISOString(),\n  },\n}];"
+      },
+      "id": "2b4d8f52-2e8a-4a2e-9b13-5e5f8a333002",
+      "name": "Format audit entry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {},
+      "id": "2b4d8f52-2e8a-4a2e-9b13-5e5f8a333003",
+      "name": "Audit entry ready",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [440, 0]
+    }
+  ],
+  "connections": {
+    "Workflow error": {
+      "main": [
+        [
+          {
+            "node": "Format audit entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format audit entry": {
+      "main": [
+        [
+          {
+            "node": "Audit entry ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}
