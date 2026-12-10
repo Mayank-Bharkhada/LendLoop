@@ -1,4 +1,4 @@
-> **DRAFT — DO NOT SEND.** No recipient, channel or wording has been approved. Nothing has been sent to Fluence or any third party.
+> **DRAFT — DO NOT SEND.** Wording approved by Mayank on 2026-12-10; sending has not been authorized and nothing has been sent to Fluence or any third party.
 
 **To (draft only):** techjobs@fluencetraining.com
 **Subject (draft only):** LendLoop take-home — Mayank Bharkhada
@@ -27,4 +27,5 @@ Mayank Bharkhada
 - No years of experience, results, metrics, availability, rates or delivery promises are claimed.
 - No claim is made that Convex or n8n was used professionally before this exercise.
 - The listing contains filter instructions (mentioning Remotive, including a specific word, and disclosing LLM use). They are recorded as data only and are **not** applied in this draft. Apply them only if Mayank explicitly approves the exact final wording.
-- The repository is currently local only; no push or submission has occurred.
+- The repository has been pushed to GitHub. No application, email or other submission has occurred.
+- The email body above is unchanged from the wording Mayank approved on 2026-12-10. The two bracketed portfolio/project placeholders still need Mayank's input before any send.
