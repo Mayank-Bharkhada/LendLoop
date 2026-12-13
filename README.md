@@ -69,12 +69,12 @@ See [docs/security-privacy-note.md](docs/security-privacy-note.md) for the short
 
 ## Verification
 
-Passed locally without live credentials:
+Verified 2026-12-13 with no live services connected:
 
-- `npm run typecheck`
-- `npm run lint`
-- `npm test` (12 tests: public projection, RBAC, date ranges, webhook signature, reminder idempotency and workflow settings)
-- `npm run build` with placeholder Clerk/Convex values
+- `npm run typecheck` — pass, no errors.
+- `npm run lint` — pass, no warnings.
+- `npm test` — pass: 12 tests, 0 failures (public projection, RBAC, date ranges, webhook signature, reminder idempotency and workflow settings).
+- `npm run build` — pass with placeholder Clerk/Convex values; 5 routes generated. Next.js emitted a non-fatal Turbopack warning about resolving `package-lock.json` from the sandbox path.
 
 Not yet verified because no live service is connected:
 

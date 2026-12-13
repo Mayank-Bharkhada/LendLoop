@@ -40,12 +40,14 @@ git log -1 --format='%an <%ae>'
 
 ## Author identity
 
-This sandbox forces the connected-account identity (`Paperclip <noreply@paperclip.ing>`) and discards local git config overrides. For the interview-grade identity, set it on the machine used for the final submission:
+Commits use the accepted GitHub account identity:
+`Mayank-Bharkhada <94800249+Mayank-Bharkhada@users.noreply.github.com>`.
+Where a sandbox overrides local git config, pass the accepted identity for the commit instead of changing global config:
 
 ```bash
-git config user.name "Mayank Bharkhada"
-git config user.email "mayankbharkhada14101@gmail.com"
-git config init.defaultBranch main
+git -c user.name="Mayank-Bharkhada" \
+    -c user.email="94800249+Mayank-Bharkhada@users.noreply.github.com" \
+    commit -m "feat: ..."
 ```
 
-Verify with `git log -1 --format='%an <%ae>'` after the first local commit. If the commits created here are kept, they will carry the sandbox identity; rebase or recommit locally before submission if the requested identity is required.
+Verify with `git log -1 --format='%an <%ae>'`. Never rewrite or force-push published history to change an author; apply the accepted identity to new commits only.
